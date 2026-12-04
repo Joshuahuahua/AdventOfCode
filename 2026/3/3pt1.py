@@ -1,18 +1,8 @@
 def main():
-  # print(count_squares(test_input))
-  print(count_squares(test_input_0))
-  # print(count_squares(test_input_1))
-  # print(count_squares(test_input_2))
+  print(count_squares(puzzle_input))
 
 
-# def at(grid: list[list[string]], x: int, y: int):
-#   return grid[
-
-
-def str_coord(coords: tuple[int, int]):
-  return f"{coords[0]}{coords[1]}"
-
-
+# Generate 3 complementary coordinates for a square of size r
 def gen_points(coords: tuple[int, int], r: int):
   return [
     (coords[0], coords[1] + r),
@@ -22,17 +12,14 @@ def gen_points(coords: tuple[int, int], r: int):
 
 
 def count_squares(grid_input: str):
+  # Convert multiline string into 2x2 matrix of chars
   grid = []
   for i, row in enumerate(grid_input.split("\n")):
-    if row == "": continue
-    print(f"'{row}'")
+    if row == "":
+      continue
     grid.append(list(row))
 
-  # print(grid)
-  height = len(grid)
-  width = len(grid[0])
-  print(height, width)
-
+  # Create list of coords for tree locations
   trees = []
 
   for y, row in enumerate(grid):
@@ -40,63 +27,23 @@ def count_squares(grid_input: str):
       if token == "#":
         trees.append((y, x))
 
-  print(trees)
-
   squares = 0
 
   for tree in trees:
-    print("-----")
-    print(tree)
+    max_radius = min(len(grid) - tree[0], len(grid[0]) - tree[1])
+    # Skip trees against the edges
+    if max_radius == 0:
+      continue  
 
-    max_radius = min(height-tree[0], width-tree[1])-1
-    print(max_radius)
-    if max_radius == 0: continue # Trees against the edges
-    print("range", range(4))
-
-    for radius in range(1,max_radius):
-      print("cur radius", radius)
+    # For every possible square size for that tree
+    for radius in range(1, max_radius):
+      # Generate the set of complimentary points
       points = gen_points(tree, radius)
-      print("points", points)
+      # If that set is a subset of the set of trees
       if set(points).issubset(trees):
-        print('yes')
-        squares += 1
+        squares += 1 # Add one to the square count
 
   return squares
-
-
-test_input = """
-.....
-.....
-.##..
-.##..
-.....
-"""
-
-test_input_0 = """
-.#..#
-.....
-.....
-.#..#
-.....
-"""
-
-test_input_1 = """
-#...#..
-.......
-..#...#
-.......
-#...#..
-.......
-..#...#
-"""
-
-test_input_2 = """
-.##..
-.##.#
-.....
-#.##.
-..##.
-"""
 
 
 puzzle_input = """
