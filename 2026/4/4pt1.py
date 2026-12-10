@@ -1,14 +1,22 @@
 import re
 
 lower_bound = 4190
-upper_bound = 8918
+upper_bound = 8558
+
 
 def main():
+  # print(solver("?g?y????"))
+  # print(solver("o?rvyvy"))
+  # print(solver("o??v???y"))
+  # print(solver("?bg?v???"))
+  # print(solver("rgrgrgrgrgrgrgrgrgrgrgrgrgrgrg"))
+
   tests = process_input(test_input)
-  print("Tests:", tests, tests != 16)
+  print("Tests:", tests, tests == 16)
 
   answer = process_input(puzzle_input)
   print("Answer:", answer, answer > lower_bound and answer < upper_bound)
+
 
 def process_input(inp: str):
   barcodes = inp.split("\n")
@@ -18,10 +26,12 @@ def process_input(inp: str):
   for barcode in barcodes:
     try:
       answer = solver(barcode)
-      acc+=answer
+      if answer == None:
+        raise Exception
+      acc += answer
       # print(answer, barcode)
     except Exception as e:
-      print(barcode, e)
+      print("Error:", barcode, e)
       break
   return acc
 
@@ -29,28 +39,106 @@ def process_input(inp: str):
 def reduce(list: list[str]):
   return [s for s in list if s]
 
+
+def cycle_arr(arr, d):
+  return arr[d:] + arr[:d]
+
+
+def trim(arr_raw: list[str]):
+  arr = arr_raw[:]
+
+  for i, item in enumerate(arr):
+    if item != "":
+      break
+    arr.pop(i)
+
+  for i, item in reversed(list(enumerate(arr))):
+    if item != "":
+      break
+    arr.pop(i)
+
+  return arr
+
+
+def get_dupes(inp: str):
+  curr = inp[:]
+  while True:
+    dupes = re.findall(r"(.+)\1+", curr)
+    if len(dupes) == 0:
+      return len(curr)
+    dupe = dupes[0]
+    if len(dupe) == len(curr):
+      return len(curr)
+    curr = dupe[:]
+
+
+def is_wildcard(inp: str):
+  return bool(re.match(r"^\?+$", inp))
+
+
+def split_wildcards(inp: str):
+  return trim(re.split(r"(\?+)", inp))
+
+
 def solver(inp: str):
   # If no wildcards
   if "?" not in inp:
-    dupes = re.findall(r"(.+)\1+", inp)
-    if len(dupes) == 0:
-      return len(inp)
+    return get_dupes(inp)
 
-    if len(dupes) == 1:
-      return len(dupes[0])
+  else:
+    # If only wildcards
+    if is_wildcard(inp):
+      return 1
 
-  # If only wildcards
-  if len(re.findall(r"[^?]", inp)) == 0:
-    return 1
-  
-  if len(list(set(inp))):
-    return 1
+    # If only one type of non-wildcard
+    if len(list(set(inp))) == 2:
+      return 1
 
+    # If input starts/ends with wildcards equal to half the length of non-wildcards
+    split = split_wildcards(inp)
+    if len(split) == 2:
+      wild_card_len = len(split[0] if is_wildcard(split[0]) else split[1])
+      if wild_card_len == len(inp) / 3:
+        return len(inp) - wild_card_len
+
+    # If same number of consecutive wildcards/non-wildcards
+    # Get every 'rotation' of the input
+    permutations = [split_wildcards(cycle_arr(inp, i)) for i in range(0, len(inp))]
+
+    # Reduce to list of permutations with symatrical outter wildcards (sandwiches)
+    wildard_sanwiches = [
+      perm for perm in permutations if is_wildcard(perm[0]) and perm[0] == perm[-1]
+    ]
+
+    # Reduce to list of sandwiches to those where the "buns" account for exactly half the input string's length
+    valid_sandwiches = [
+      sandwich for sandwich in wildard_sanwiches if len(sandwich[0]) * 2 == len(inp) / 2
+    ]
+
+    if len(valid_sandwiches) > 0:
+      return round(len(inp) / 2)
+
+    # Halves fallback
+    halves = [
+      perm for perm in permutations if "?"*(round(len(inp)/2)) in perm
+    ]
+    if len(halves) > 0:
+      return round(len(inp)/2)
+
+
+  # Negation Tests
+  if len(list(set(inp))) > 2 and len(split_wildcards(inp)) == len(inp):
+    return len(inp)
+
+  # Fallback method of returning the input length minus the length of the longest run of wildcards
   double_inp = inp + inp
   wildcards = re.findall(r"\?+", double_inp)
   wildcard_lengths = [len(card) for card in wildcards]
   redundancy = max(wildcard_lengths)
-  return len(inp)-redundancy
+  answer = len(inp) - redundancy
+  # print("fallback:", answer, inp)
+  return answer
+
 
 test_input = """
 rgbrgbrgbr
